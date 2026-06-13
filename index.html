@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>علي باتمان ضد عمرو ايرون مان - العالم الموازي</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#02020a; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; touch-action:none; }
+  #gameContainer { position:relative; width:100%; height:100%; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; }
+
+  #hud { position:absolute; top:0; left:0; width:100%; padding:10px 14px; z-index:10; display:flex; justify-content:space-between; pointer-events:none; }
+  .barWrap { width:42%; }
+  .name { color:#fff; font-size:14px; font-weight:bold; margin-bottom:3px; text-shadow:0 0 4px #000; }
+  .name.left { text-align:left; }
+  .name.right { text-align:right; }
+  .barBg { width:100%; height:14px; background:#222; border:2px solid #555; border-radius:6px; overflow:hidden; }
+  .barFillL { height:100%; width:100%; background:linear-gradient(90deg,#2b6cff,#5fa8ff); transition: width .2s; }
+  .barFillR { height:100%; width:100%; background:linear-gradient(90deg,#ff5f5f,#ff2b2b); transition: width .2s; float:right; }
+
+  #message {
+    position:absolute; top:35%; left:50%; transform:translate(-50%,-50%);
+    color:#FFD700; font-size:5vw; font-weight:bold; text-shadow:0 0 10px #000, 0 0 20px #FFD700;
+    z-index:20; text-align:center; pointer-events:none; opacity:0; transition:opacity .3s;
+    width:90%; line-height: 1.4;
+  }
+  #message.show { opacity:1; }
+
+  #controls { position:absolute; bottom:0; left:0; width:100%; z-index:15; pointer-events:none; }
+  .ctrlBtn {
+    position:absolute; pointer-events:auto;
+    background:rgba(20,30,60,0.65); border:2px solid rgba(255,255,255,0.35);
+    border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:bold; text-align:center; line-height:1.1;
+    backdrop-filter: blur(2px);
+  }
+  .ctrlBtn:active { background:rgba(255,215,0,0.55); transform: scale(0.92); }
+
+  #joyZone { position:absolute; left:18px; bottom:18px; width:120px; height:120px; pointer-events:auto; }
+  #joyBase { position:absolute; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); }
+  #joyStick { position:absolute; width:54px; height:54px; border-radius:50%; background:rgba(255,215,0,0.35); border:2px solid rgba(255,215,0,0.6); left:33px; top:33px; }
+
+  /* شبكة التحكم المطورة للموبايل */
+  #punchBtn { right:18px; bottom:18px; width:76px; height:76px; background:rgba(180, 40, 40, 0.65); border-color: rgba(255, 95, 95, 0.5); }
+  #batarangBtn { right:105px; bottom:18px; width:66px; height:66px; }
+  #flyBtn { right:105px; bottom:95px; width:66px; height:66px; background:rgba(30, 80, 150, 0.65); }
+  #grappleBtn { right:18px; bottom:105px; width:66px; height:66px; }
+
+  #kameBtn {
+    right:18px; bottom:190px; width:76px; height:76px;
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    border: 3px solid #fff; box-shadow: 0 0 15px #00c6ff, inset 0 0 8px #fff;
+    font-size: 11px; animation: pulseKame 0.8s infinite alternate; display: none;
+  }
+
+  @keyframes pulseKame {
+    0% { transform: scale(1); box-shadow: 0 0 10px #00c6ff; }
+    100% { transform: scale(1.12); box-shadow: 0 0 25px #0072ff, 0 0 10px #fff; }
+  }
+
+  /* واجهة انتقال الإيسيكاي */
+  #isekaiScreen {
+    display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:#02020a;
+    flex-direction:column; align-items:center; justify-content:center; z-index:100; text-align:center; padding:25px;
+  }
+  #isekaiScreen h1 { color:#ff3838; font-size:7vw; margin-bottom:15px; text-shadow:0 0 15px #ff0000; }
+  #isekaiScreen h2 { color:#fff; font-size:4.5vw; margin-bottom:25px; line-height:1.5; }
+  #isekaiScreen p { color:#00f0ff; font-size:3.8vw; margin-bottom:30px; text-shadow:0 0 8px rgba(0,240,255,0.3); }
+  #isekaiBtn {
+    padding:16px 45px; font-size:5vw; font-weight:bold; color:#fff;
+    background:linear-gradient(135deg, #7209b7, #3f37c9); border:none; border-radius:35px;
+    box-shadow:0 0 25px #7209b7; cursor:pointer;
+  }
+
+  #startScreen {
+    position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.92);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:50; text-align:center; padding:20px;
+  }
+  #startScreen h1 { color:#FFD700; font-size:8vw; margin-bottom:10px; text-shadow:0 0 10px #FFD700; }
+  #startScreen h2 { color:#fff; font-size:4.5vw; margin-bottom:20px; }
+  #startScreen p { color:#aaa; font-size:3.5vw; margin-bottom:6px; line-height:1.6; }
+  #startBtn {
+    margin-top:20px; padding:14px 40px; font-size:5vw; font-weight:bold; color:#000;
+    background:#FFD700; border:none; border-radius:30px; box-shadow:0 0 20px #FFD700;
+    cursor: pointer;
+  }
+  #startBtn:active { transform:scale(0.96); }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="barWrap">
+      <div class="name left" id="leftName">علي (باتمان)</div>
+      <div class="barBg"><div class="barFillL" id="hpLeft"></div></div>
+    </div>
+    <div class="barWrap">
+      <div class="name right" id="rightName">عمرو (ايرون مان)</div>
+      <div class="barBg"><div class="barFillR" id="hpRight"></div></div>
+    </div>
+  </div>
+
+  <div id="message"></div>
+
+  <div id="controls">
+    <div id="joyZone">
+      <div id="joyBase"></div>
+      <div id="joyStick"></div>
+    </div>
+    <div class="ctrlBtn" id="grappleBtn">خطاف</div>
+    <div class="ctrlBtn" id="flyBtn">طيران</div>
+    <div class="ctrlBtn" id="punchBtn">ضرب</div>
+    <div class="ctrlBtn" id="batarangBtn">كوناي</div>
+    <div class="ctrlBtn" id="kameBtn">كاميهاميها</div>
+  </div>
+
+  <div id="startScreen">
+    <h1>علي = باتمان</h1>
+    <h2>ضد عمرو = ايرون مان</h2>
+    <p>اسحب العصا (يسار) للتحرك</p>
+    <p>دوس "طيران" لتفعيل الخطاف والتحليق بالرداء</p>
+    <p>دوس "ضرب" للهجوم القريب و "كوناي" لسلاح مائي مرتد</p>
+    <p>عندما تضعف صحة عمرو، استعد لإطلاق الـ "كاميهاميها" القاضية!</p>
+    <button id="startBtn">ابدأ المعركة</button>
+  </div>
+
+  <!-- واجهة العالم الموازي السينمائية -->
+  <div id="isekaiScreen">
+    <h1>لقد انتقلت لعالم موازي (إيسيكاي)!</h1>
+    <h2>لن تستطيع هزيمة ملك الشياطين عمرو ساما!<br>استسلم يا علي باتمان</h2>
+    <p>احذر من خادم ملك الشياطين: إله الرعد ثور المجهز بمطرقة الصواعق!</p>
+    <button id="isekaiBtn">دخول ساحة المعركة الجديدة</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  
+  // تعريف متغيرات الأبعاد والأرضية بشكل مرن
+  let W, H, GROUND;
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    GROUND = H - 60;
+  }
+  resize(); // تفعيل الحسابات الأولية
+  window.addEventListener('resize', resize);
+
+  // ---------- مؤثرات طقس جوثام الممطر ----------
+  let rainDrops = [];
+  for (let i = 0; i < 45; i++) {
+    rainDrops.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      speed: 7 + Math.random() * 6,
+      length: 10 + Math.random() * 8
+    });
+  }
+
+  // ---------- توليد الأصوات التفاعلية (Web Audio API) ----------
+  const AudioFX = {
+    audioCtx: null,
+    init() {
+      if (!this.audioCtx) {
+        this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    },
+    playHit() {
+      this.init();
+      if (!this.audioCtx) return;
+      let osc = this.audioCtx.createOscillator();
+      let gain = this.audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.frequency.setValueAtTime(140, this.audioCtx.currentTime);
+      osc.frequency.linearRampToValueAtTime(30, this.audioCtx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.2, this.audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + 0.15);
+      osc.start();
+      osc.stop(this.audioCtx.currentTime + 0.15);
+    },
+    playLaser() {
+      this.init();
+      if (!this.audioCtx) return;
+      let osc = this.audioCtx.createOscillator();
+      let gain = this.audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.frequency.setValueAtTime(850, this.audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(90, this.audioCtx.currentTime + 0.35);
+      gain.gain.setValueAtTime(0.12, this.audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + 0.35);
+      osc.start();
+      osc.stop(this.audioCtx.currentTime + 0.35);
+    },
+    playSword() {
+      this.init();
+      if (!this.audioCtx) return;
+      // توليد صوت حفيف أبيض لتأثير حركة سيف حوادث الملعون
+      let bufferSize = this.audioCtx.sampleRate * 0.15;
+      let buffer = this.audioCtx.createBuffer(1, bufferSize, this.audioCtx.sampleRate);
+      let data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      let noise = this.audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      let filter = this.audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1200;
+      filter.frequency.exponentialRampToValueAtTime(200, this.audioCtx.currentTime + 0.15);
+      let gain = this.audioCtx.createGain();
+      gain.gain.setValueAtTime(0.25, this.audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + 0.15);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      noise.start();
+    },
+    playThunder() {
+      this.init();
+      if (!this.audioCtx) return;
+      let osc = this.audioCtx.createOscillator();
+      let gain = this.audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.frequency.setValueAtTime(80, this.audioCtx.currentTime);
+      osc.frequency.linearRampToValueAtTime(10, this.audioCtx.currentTime + 0.6);
+      gain.gain.setValueAtTime(0.4, this.audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + 0.6);
+      osc.start();
+      osc.stop(this.audioCtx.currentTime + 0.6);
+    }
+  };
+
+  // ---------- حالات وحسابات الوقت العامة لتأمين الشاشة السوداء ----------
+  let currentStage = 1; 
+  let isTransitioningToIsekai = false;
+  let lastTime = 0; // تم تعريفه هنا بشكل صريح لمنع توقف الحلقة الافتراضية
+
+  // ---------- تتبع اهتزاز الشاشة ----------
+  let shakeTimer = 0;
+  let shakeIntensity = 0;
+  function triggerScreenShake(intensity, duration) {
+    shakeIntensity = intensity;
+    shakeTimer = duration;
+  }
+
+  // ---------- كلاس الشخصيات ----------
+  class Fighter {
+    constructor(x, facing, isPlayer){
+      this.x = x;
+      this.y = GROUND; 
+      this.vx = 0;
+      this.vy = 0;
+      this.facing = facing; 
+      this.isPlayer = isPlayer;
+      this.hp = 100;
+      this.w = Math.min(W,H)*0.11;
+      this.h = this.w*1.7;
+      this.state = 'idle';
+      this.stateTimer = 0;
+      this.flying = false;
+      this.grappleAnim = 0;
+      this.invuln = 0;
+      this.hitCooldown = 0;
+      this.flashTimer = 0;
+      this.laserCooldown = 2000 + Math.random()*1500;
+      this.laserActive = 0;
+      this.bobPhase = Math.random()*10;
+      
+      this.isThor = false;
+      this.lightningTimer = 1500;
+    }
+    rect(){
+      return {x:this.x - this.w/2, y:this.y - this.h, w:this.w, h:this.h};
+    }
+  }
+
+  // إنشاء الكائنات الأساسية
+  const batman = new Fighter(W*0.25, 1, true);
+  let ironman = new Fighter(W*0.75, -1, false);
+  let thor = null; 
+
+  // مصفوفات المقذوفات والمؤثرات
+  let particles = [];
+  let lasers = [];
+  let hookLines = [];
+  let batarangs = []; 
+  let floatingTexts = []; 
+  let thqwb = []; 
+  let blackSlashes = []; 
+  let lightnings = []; 
+  let splitEffects = []; 
+  let kameBeam = null;
+
+  // ---------- مؤثرات الرماد والضربات ----------
+  function spawnParticles(x,y,color,count,spread,speed,life){
+    for(let i=0;i<count;i++){
+      let a = Math.random()*Math.PI*2;
+      let sp = (0.4+Math.random()*0.6)*speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a)*sp,
+        vy: Math.sin(a)*sp - sp*0.3,
+        color, life, maxLife: life,
+        size: 2+Math.random()*3*spread
+      });
+    }
+  }
+
+  function spawnFloatingText(x, y, text, color) {
+    floatingTexts.push({
+      x: x,
+      y: y,
+      text: text,
+      color: color,
+      alpha: 1,
+      vy: -1.5,
+      life: 40
+    });
+  }
+
+  function spawnSplitEffect(x, y, w, h) {
+    splitEffects.push({
+      x: x,
+      y: y,
+      w: w,
+      h: h,
+      life: 30, 
+      maxLife: 30
+    });
+  }
+
+  // ---------- حركات القتال والتفاعل ----------
+  let gameOver = false;
+  let messageTimer = 0;
+  const messageEl = document.getElementById('message');
+
+  function showMessage(text, duration){
+    messageEl.textContent = text;
+    messageEl.classList.add('show');
+    messageTimer = duration;
+  }
+
+  function toggleFly(){
+    if(gameOver || isTransitioningToIsekai) return;
+    batman.flying = !batman.flying;
+    if(batman.flying){
+      batman.state = 'fly';
+      spawnParticles(batman.x, batman.y - batman.h*0.5, '#3a6dd1', 14, 1, 3, 40);
+    } else {
+      batman.state = 'idle';
+    }
+  }
+
+  function fireGrapple(){
+    if(gameOver || batman.state === 'kamehameha' || isTransitioningToIsekai) return;
+    
+    let targetX = (currentStage === 1) ? ironman.x : (thor ? thor.x : W*0.75);
+    let targetY = (currentStage === 1) ? (ironman.y - ironman.h*0.5) : (thor ? (thor.y - thor.h*0.5) : H*0.5);
+    
+    let startX = batman.x + batman.facing*batman.w*0.4;
+    let startY = batman.y - batman.h*0.7;
+
+    hookLines.push({
+      x1:startX, y1:startY, x2:startX, y2:startY,
+      tx:targetX, ty:targetY,
+      progress:0, life:1
+    });
+
+    batman.facing = (targetX > batman.x) ? 1 : -1;
+
+    let dx = targetX - batman.x;
+    let dy = targetY - batman.y;
+    let dist = Math.hypot(dx,dy);
+    let pull = Math.min(dist*0.18, W*0.12);
+    let ang = Math.atan2(dy,dx);
+    batman.vx = Math.cos(ang)*pull*0.35;
+    batman.vy = Math.sin(ang)*pull*0.35 - 4;
+    batman.flying = true;
+    batman.state = 'fly';
+    batman.grappleAnim = 18;
+
+    spawnParticles(startX, startY, '#aab8d8', 8, 1, 2, 25);
+    triggerScreenShake(4, 100);
+  }
+
+  function doActionBtn() {
+    if (currentStage === 1) {
+      doPunch();
+    } else {
+      doSwordSlash();
+    }
+  }
+
+  function doPunch(){
+    if(gameOver || batman.state === 'kamehameha' || isTransitioningToIsekai) return;
+    if(batman.state === 'punch') return;
+    batman.state = 'punch';
+    batman.stateTimer = 16;
+
+    let dx = (ironman.x) - (batman.x);
+    let facingCorrect = (dx*batman.facing) > 0;
+    let dist = Math.abs(dx);
+    let dy = Math.abs(ironman.y - batman.y);
+    if(facingCorrect && dist < batman.w*1.6 && dy < batman.h*0.9 && ironman.hitCooldown<=0){
+      applyHit(ironman, batman, 8);
+      spawnParticles(ironman.x - ironman.facing*ironman.w*0.3, ironman.y - ironman.h*0.6, '#ffd54a', 16, 1.4, 4, 30);
+      triggerScreenShake(8, 150);
+    }
+  }
+
+  function doSwordSlash() {
+    if(gameOver || isTransitioningToIsekai || !thor) return;
+    if(batman.state === 'punch') return; 
+    
+    batman.state = 'punch'; 
+    batman.stateTimer = 14;
+    AudioFX.playSword(); // تشغيل صوت السيف
+
+    let startX = batman.x + batman.facing*batman.w*0.4;
+    let startY = batman.y - batman.h*0.5;
+
+    blackSlashes.push({
+      x: startX,
+      y: startY,
+      vx: batman.facing * 13,
+      angle: batman.facing === 1 ? 0 : Math.PI,
+      life: 60,
+      damageDealt: false
+    });
+
+    spawnParticles(startX, startY, '#7209b7', 10, 1.2, 3, 20);
+    spawnParticles(startX, startY, '#000000', 8, 1, 2, 20);
+    triggerScreenShake(6, 100);
+  }
+
+  function fireBatarang(){
+    if(gameOver || batman.state === 'kamehameha' || isTransitioningToIsekai) return;
+    if(batarangs.length >= 2) return;
+    AudioFX.playHit();
+
+    let startX = batman.x + batman.facing*batman.w*0.4;
+    let startY = batman.y - batman.h*0.6;
+    
+    batarangs.push({
+      x: startX,
+      y: startY,
+      startX: startX,
+      vy: -1.5,
+      vx: batman.facing * 11,
+      angle: 0,
+      state: 'outgoing',
+      hitCount: 0
+    });
+
+    spawnParticles(startX, startY, '#33384a', 6, 0.8, 2, 20);
+  }
+
+  function fireKamehameha() {
+    if (gameOver || ironman.hp > 30 || isTransitioningToIsekai) return;
+    AudioFX.playThunder();
+
+    batman.state = 'kamehameha';
+    batman.vx = 0;
+    batman.vy = 0;
+    batman.flying = false;
+
+    document.getElementById('kameBtn').style.display = 'none';
+
+    kameBeam = {
+      startX: batman.x,
+      startY: batman.y - batman.h * 0.5,
+      direction: batman.facing,
+      life: 90, 
+      maxLife: 90
+    };
+
+    triggerScreenShake(18, 1500);
+  }
+
+  function spawnLightning(targetX) {
+    AudioFX.playThunder();
+    lightnings.push({
+      startX: targetX + (Math.random() - 0.5)*150,
+      startY: 0,
+      endX: targetX,
+      endY: GROUND,
+      life: 18,
+      opacity: 1
+    });
+    triggerScreenShake(12, 120);
+  }
+
+  function applyHit(target, attacker, dmg){
+    if (isTransitioningToIsekai) return;
+    AudioFX.playHit();
+    
+    target.hp = Math.max(0, target.hp - dmg);
+    target.flashTimer = 10;
+    target.hitCooldown = 14;
+    target.vx += attacker.facing * 4.5;
+    target.vy -= 1.5;
+
+    let color = (target === batman) ? '#FF4F4F' : '#FFD700';
+    spawnFloatingText(target.x, target.y - target.h - 10, `-${Math.ceil(dmg)}`, color);
+
+    if(target.hp <= 0 && !gameOver){
+      if (currentStage === 1 && target === ironman) {
+        triggerAmrRebirth();
+      } else if (currentStage === 2 && target === thor) {
+        gameOver = true;
+        showMessage('أنا علي.. قصدي باتمان هزم ملك الشياطين!', 999999);
+      } else {
+        gameOver = true;
+        showMessage('لقد هزمت! حاول مجدداً', 999999);
+      }
+    }
+  }
+
+  function triggerAmrRebirth() {
+    isTransitioningToIsekai = true;
+    ironman.hp = 100; 
+    ironman.vx = 0;
+    ironman.vy = 0;
+    
+    document.getElementById('kameBtn').style.display = 'none';
+    showMessage('عمرو ساما: انت فاكر كده تقدر تقتلني؟!', 120);
+    
+    setTimeout(() => {
+      triggerScreenShake(20, 2000);
+      
+      for(let i=0; i<12; i++){
+        thqwb.push({
+          x: ironman.x + (Math.random() - 0.5) * 350,
+          y: ironman.y - 120 + (Math.random() - 0.5) * 200,
+          radius: 0,
+          maxRadius: 35,
+          growth: 1.5,
+          beamActive: false
+        });
+      }
+      
+      let laserInterval = setInterval(() => {
+        if(batman.hp > 0) {
+          batman.hp = Math.max(0, batman.hp - 10);
+          spawnParticles(batman.x, batman.y - batman.h*0.5, '#ff2b2b', 12, 1.8, 6, 30);
+          triggerScreenShake(24, 100);
+          AudioFX.playHit();
+        } else {
+          clearInterval(laserInterval);
+          setTimeout(() => {
+            showIsekaiTransition();
+          }, 1200);
+        }
+      }, 100);
+
+    }, 2000);
+  }
+
+  function showIsekaiTransition() {
+    document.getElementById('isekaiScreen').style.display = 'flex';
+  }
+
+  document.getElementById('isekaiBtn').addEventListener('click', function(){
+    document.getElementById('isekaiScreen').style.display = 'none';
+    startStage2();
+  });
+
+  function startStage2() {
+    currentStage = 2;
+    isTransitioningToIsekai = false;
+    gameOver = false;
+    
+    batman.hp = 100;
+    batman.x = W*0.25;
+    batman.y = GROUND;
+    batman.vx = 0;
+    batman.vy = 0;
+
+    document.getElementById('leftName').textContent = "علي (سيف حوادث)";
+    document.getElementById('rightName').textContent = "إله الرعد ثور";
+    document.getElementById('punchBtn').textContent = "السيف";
+    document.getElementById('punchBtn').style.background = "linear-gradient(135deg, #4d0094, #12011f)";
+    document.getElementById('punchBtn').style.borderColor = "#9c00ff";
+
+    batarangs = [];
+    lasers = [];
+    thqwb = [];
+    kameBeam = null;
+
+    thor = new Fighter(W*0.75, -1, false);
+    thor.isThor = true;
+    thor.hp = 100;
+    thor.w = Math.min(W,H)*0.13; 
+    thor.h = thor.w*1.7;
+
+    showMessage('واجه غضب الرعد وثور في قتال ثنائي حاسم!', 150);
+  }
+
+  function ironmanFireLaser(){
+    if(gameOver || isTransitioningToIsekai) return;
+    AudioFX.playLaser();
+    let startX = ironman.x - ironman.facing*ironman.w*0.4;
+    let startY = ironman.y - ironman.h*0.78;
+    let targetX = batman.x;
+    let targetY = batman.y - batman.h*0.5;
+    lasers.push({
+      x1:startX, y1:startY, x2:targetX, y2:targetY, life:14, maxLife:14, hit:false
+    });
+    ironman.laserActive = 14;
+    ironman.facing = (batman.x > ironman.x) ? 1 : -1;
+  }
+
+  function updateThorAI(dt) {
+    if (gameOver || isTransitioningToIsekai || !thor) return;
+    
+    thor.facing = (batman.x > thor.x) ? 1 : -1;
+    let dx = batman.x - thor.x;
+    let dist = Math.abs(dx);
+
+    if (thor.y >= GROUND && Math.random() > 0.982) {
+      thor.vy = -7 - Math.random()*5; 
+    }
+
+    thor.vy += 0.45; 
+    thor.y += thor.vy;
+    if (thor.y > GROUND) {
+      thor.y = GROUND;
+      thor.vy = 0;
+    }
+
+    if (dist > W*0.12) {
+      thor.vx = thor.facing * 3.5; 
+    } else {
+      thor.vx *= 0.85;
+    }
+    thor.x += thor.vx;
+    thor.x = Math.max(ARENA_LEFT()+thor.w/2, Math.min(ARENA_RIGHT()-thor.w/2, thor.x));
+
+    thor.lightningTimer -= dt;
+    if (thor.lightningTimer <= 0) {
+      spawnLightning(batman.x);
+      thor.lightningTimer = 1600 + Math.random()*1200;
+    }
+
+    if(thor.flashTimer > 0) thor.flashTimer -= dt/16.67;
+    if(thor.hitCooldown > 0) thor.hitCooldown -= dt/16.67;
+  }
+
+  function updateIronmanAI(dt){
+    if(gameOver || isTransitioningToIsekai) {
+      ironman.vx *= 0.9;
+      return;
+    }
+    ironman.facing = (batman.x > ironman.x) ? 1 : -1;
+    let dx = batman.x - ironman.x;
+    let dist = Math.abs(dx);
+
+    ironman.flying = true;
+    ironman.state = 'fly';
+    let targetY = GROUND - (Math.min(H,W))*0.35 - Math.sin(Date.now()*0.001 + ironman.bobPhase)*30;
+    let dyTarget = targetY - ironman.y;
+    ironman.vy += dyTarget*0.004;
+    ironman.vy *= 0.9;
+
+    let desiredDist = W*0.28;
+    if(dist < desiredDist - 20){
+      ironman.vx -= ironman.facing*0.15;
+    } else if(dist > desiredDist + 40){
+      ironman.vx += ironman.facing*0.12;
+    } else {
+      ironman.vx *= 0.9;
+    }
+    ironman.vx = Math.max(-4, Math.min(4, ironman.vx));
+
+    ironman.laserCooldown -= dt;
+    if(ironman.laserCooldown <= 0){
+      ironmanFireLaser();
+      ironman.laserCooldown = 1800 + Math.random()*1400;
+    }
+  }
+
+  // ---------- حلقة التحديث والتفاعل ----------
+  function update(t){
+    let dt = lastTime ? (t - lastTime) : 16;
+    if(dt > 100) dt = 100;
+    lastTime = t;
+
+    if(messageTimer > 0) messageTimer -= dt;
+    if(shakeTimer > 0) shakeTimer -= dt;
+
+    const kameBtnEl = document.getElementById('kameBtn');
+    if (ironman.hp > 0 && ironman.hp <= 30 && !gameOver && batman.state !== 'kamehameha' && currentStage === 1) {
+      kameBtnEl.style.display = 'flex';
+    } else {
+      kameBtnEl.style.display = 'none';
+    }
+
+    if(!gameOver && !isTransitioningToIsekai){
+      if (batman.state === 'kamehameha') {
+        batman.vx = 0;
+        batman.vy = 0;
+      } else if(!batman.flying){
+        batman.vx = input.moveX * 5;
+        if(Math.abs(input.moveX) > 0.1){
+          batman.facing = input.moveX > 0 ? 1 : -1;
+          batman.state = 'walk';
+        } else if(batman.state==='walk'){
+          batman.state = 'idle';
+        }
+        batman.vy += 0.6;
+      } else {
+        batman.vx += input.moveX * 0.5;
+        batman.vy += input.moveY * 0.5 - 0.15;
+        batman.vx *= 0.94;
+        batman.vy *= 0.94;
+        if(Math.abs(input.moveX) > 0.1){
+          batman.facing = input.moveX > 0 ? 1 : -1;
+        }
+        batman.state = 'fly';
+      }
+
+      if(batman.state === 'punch'){
+        batman.stateTimer -= dt/16.67;
+        if(batman.stateTimer <= 0){
+          batman.state = batman.flying ? 'fly' : 'idle';
+        }
+      }
+    }
+
+    batman.x += batman.vx;
+    batman.y += batman.vy;
+
+    if(batman.y > GROUND){
+      batman.y = GROUND;
+      batman.vy = 0;
+      if(batman.flying){ batman.flying = false; batman.state='idle'; }
+    }
+    let ceil = H*0.12;
+    if(batman.y - batman.h < ceil){
+      batman.y = ceil + batman.h;
+      if(batman.vy < 0) batman.vy = 0;
+    }
+    batman.x = Math.max(ARENA_LEFT()+batman.w/2, Math.min(ARENA_RIGHT()-batman.w/2, batman.x));
+
+    if(batman.flashTimer>0) batman.flashTimer -= dt/16.67;
+    if(batman.hitCooldown>0) batman.hitCooldown -= dt/16.67;
+
+    if (currentStage === 1) {
+      updateIronmanAI(dt);
+      ironman.x += ironman.vx;
+      ironman.y += ironman.vy;
+      if(ironman.y > GROUND){ ironman.y = GROUND; ironman.vy = 0; }
+      let ceilI = H*0.1;
+      if(ironman.y - ironman.h < ceilI) ironman.y = ceilI + ironman.h;
+      ironman.x = Math.max(ARENA_LEFT()+ironman.w/2, Math.min(ARENA_RIGHT()-ironman.w/2, ironman.x));
+      if(ironman.flashTimer>0) ironman.flashTimer -= dt/16.67;
+      if(ironman.hitCooldown>0) ironman.hitCooldown -= dt/16.67;
+      if(ironman.laserActive>0) ironman.laserActive -= dt/16.67;
+    } else {
+      updateThorAI(dt);
+    }
+
+    if(batman.grappleAnim>0) batman.grappleAnim -= dt/16.67;
+
+    // تحديث حركة الكوناي 1 VS 1
+    for(let i = batarangs.length - 1; i >= 0; i--) {
+      let b = batarangs[i];
+      b.angle += 0.25;
+
+      if(b.state === 'outgoing') {
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vy += 0.04;
+
+        if(Math.abs(b.x - b.startX) > W * 0.48) {
+          b.state = 'returning';
+        }
+
+        if (currentStage === 1) {
+          let dx = b.x - ironman.x;
+          let dy = b.y - (ironman.y - ironman.h*0.5);
+          if(b.hitCount === 0 && Math.hypot(dx, dy) < ironman.w * 0.9) {
+            applyHit(ironman, batman, 12); 
+            b.hitCount = 1;
+            b.state = 'returning'; 
+            spawnParticles(b.x, b.y, '#ffd54a', 14, 1.4, 4, 25);
+            triggerScreenShake(8, 140);
+          }
+        } else if (thor) {
+          let dx = b.x - thor.x;
+          let dy = b.y - (thor.y - thor.h*0.5);
+          if(b.hitCount === 0 && Math.hypot(dx, dy) < thor.w * 0.9) {
+            applyHit(thor, batman, 6); 
+            b.hitCount = 1;
+            b.state = 'returning';
+            spawnParticles(b.x, b.y, '#00f0ff', 12, 1.2, 4, 22);
+          }
+        }
+      } else {
+        let targetX = batman.x;
+        let targetY = batman.y - batman.h*0.5;
+        let dx = targetX - b.x;
+        let dy = targetY - b.y;
+        let dist = Math.hypot(dx, dy);
+
+        if(dist < 22) {
+          batarangs.splice(i, 1);
+          spawnParticles(batman.x, batman.y - batman.h*0.5, '#7fe3ff', 5, 0.5, 2, 10);
+          continue;
+        }
+
+        b.x += (dx / dist) * 12;
+        b.y += (dy / dist) * 12;
+      }
+    }
+
+    // تحديث ضربة السلاح وانقسام ثور البصري المثير مع الابقاء على 1 VS 1
+    for (let i = blackSlashes.length - 1; i >= 0; i--) {
+      let s = blackSlashes[i];
+      s.x += s.vx;
+      s.life -= 1;
+
+      if (currentStage === 2 && !s.damageDealt && thor) {
+        let dx = s.x - thor.x;
+        let dy = s.y - (thor.y - thor.h*0.5);
+        
+        if (Math.hypot(dx, dy) < thor.w * 0.95) {
+          s.damageDealt = true;
+          applyHit(thor, batman, 16); 
+
+          if (thor.hp > 0) {
+            spawnSplitEffect(thor.x, thor.y, thor.w, thor.h);
+            spawnParticles(thor.x, thor.y - thor.h*0.5, '#ff0055', 20, 1.5, 5, 30);
+            
+            thor.x = Math.max(ARENA_LEFT() + 50, Math.min(ARENA_RIGHT() - 50, batman.x + (Math.random() > 0.5 ? 200 : -200)));
+            thor.y = GROUND - 150;
+            thor.vy = -5;
+            
+            triggerScreenShake(14, 220);
+            spawnFloatingText(batman.x, batman.y - batman.h - 40, "قطع حاد!", '#ff00ff');
+          }
+        }
+      }
+
+      if (s.life <= 0 || s.damageDealt) {
+        blackSlashes.splice(i, 1);
+      }
+    }
+
+    for (let i = splitEffects.length - 1; i >= 0; i--) {
+      let se = splitEffects[i];
+      se.life--;
+      if (se.life <= 0) {
+        splitEffects.splice(i, 1);
+      }
+    }
+
+    for (let i = lightnings.length - 1; i >= 0; i--) {
+      let l = lightnings[i];
+      l.life -= 1;
+      l.opacity = l.life / 18;
+
+      if (l.life === 12) {
+        let dx = Math.abs(batman.x - l.endX);
+        if (dx < batman.w*1.1 && batman.y >= GROUND - 50 && batman.hitCooldown <= 0 && !gameOver) {
+          applyHit(batman, {facing: (l.endX > batman.x ? -1 : 1)}, 14); 
+          spawnParticles(batman.x, batman.y - batman.h*0.5, '#00ffff', 15, 1.5, 5, 25);
+        }
+      }
+
+      if (l.life <= 0) {
+        lightnings.splice(i, 1);
+      }
+    }
+
+    for(let th of thqwb){
+      if(th.radius < th.maxRadius){
+        th.radius += th.growth;
+      } else {
+        th.beamActive = true;
+      }
+    }
+
+    for(let i=hookLines.length-1;i>=0;i--){
+      let h = hookLines[i];
+      h.progress += 0.18;
+      if(h.progress >= 1){
+        h.x2 = h.tx; h.y2 = h.ty;
+        h.life -= 0.06;
+        if(h.life<=0){ hookLines.splice(i,1); }
+      } else {
+        h.x2 = h.x1 + (h.tx-h.x1)*h.progress;
+        h.y2 = h.y1 + (h.ty-h.y1)*h.progress;
+      }
+    }
+
+    for(let i=lasers.length-1;i>=0;i--){
+      let l = lasers[i];
+      l.life -= dt/16.67;
+      if(!l.hit && l.life < l.maxLife*0.6){
+        let bx = batman.x, by = batman.y - batman.h*0.5;
+        let dx = l.x2-l.x1, dy = l.y2-l.y1;
+        let lenSq = dx*dx+dy*dy;
+        let tt = lenSq>0 ? ((bx-l.x1)*dx+(by-l.y1)*dy)/lenSq : 0;
+        tt = Math.max(0,Math.min(1,tt));
+        let px = l.x1+dx*tt, py=l.y1+dy*tt;
+        let d = Math.hypot(bx-px,by-py);
+        if(d < batman.w*0.9 && batman.hitCooldown<=0 && !gameOver && batman.state !== 'kamehameha'){
+          applyHit(batman, ironman, 6);
+          spawnParticles(batman.x, batman.y-batman.h*0.5, '#ff6644', 14, 1.4, 4, 28);
+          l.hit = true;
+          triggerScreenShake(10, 200);
+        }
+      }
+      if(l.life<=0) lasers.splice(i,1);
+    }
+
+    for(let i=particles.length-1;i>=0;i--){
+      let p = particles[i];
+      p.x += p.vx; p.y += p.vy;
+      p.vy += 0.15;
+      p.life -= 1;
+      if(p.life<=0) particles.splice(i,1);
+    }
+
+    for(let i = floatingTexts.length - 1; i >= 0; i--) {
+      let ft = floatingTexts[i];
+      ft.y += ft.vy;
+      ft.life -= 1;
+      ft.alpha = ft.life / 40;
+      if(ft.life <= 0) {
+        floatingTexts.splice(i, 1);
+      }
+    }
+
+    document.getElementById('hpLeft').style.width = batman.hp + '%';
+    if (currentStage === 1) {
+      document.getElementById('hpRight').style.width = ironman.hp + '%';
+    } else {
+      document.getElementById('hpRight').style.width = (thor ? thor.hp : 0) + '%';
+    }
+  }
+
+  // ---------- عمليات الرسم والتلوين ----------
+  const ARENA_LEFT = () => W*0.05;
+  const ARENA_RIGHT = () => W*0.95;
+
+  function drawBatman(f){
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    let s = f.w / 40;
+
+    let bob = 0;
+    if(f.state==='fly') bob = Math.sin(Date.now()*0.01)*3;
+    ctx.translate(0, bob);
+
+    if(f.facing < 0) ctx.scale(-1,1);
+
+    if(!f.flying){
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, f.w*0.6, 6, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    let legSwing = 0;
+    if(f.state === 'walk') legSwing = Math.sin(Date.now()*0.015)*14;
+
+    ctx.save();
+    ctx.fillStyle = (currentStage === 1) ? '#1c2230' : '#220033'; 
+    if(f.flying){
+      let spread = 30*s;
+      ctx.beginPath();
+      ctx.moveTo(-2*s, -52*s);
+      ctx.lineTo(-spread-10*s, -10*s);
+      ctx.lineTo(-spread*0.6, 18*s);
+      ctx.lineTo(-4*s, -8*s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(2*s, -52*s);
+      ctx.lineTo(spread+10*s, -10*s);
+      ctx.lineTo(spread*0.6, 18*s);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-6*s,-50*s);
+      ctx.quadraticCurveTo(-22*s,-10*s,-14*s+legSwing*0.2, 6*s);
+      ctx.lineTo(-2*s,-12*s);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#15161c';
+    ctx.fillRect(-10*s, -22*s, 8*s, 22*s);
+    ctx.save();
+    ctx.translate(2*s, -22*s);
+    ctx.rotate(legSwing*0.02);
+    ctx.fillRect(0, 0, 8*s, 22*s);
+    ctx.restore();
+
+    ctx.fillStyle = (currentStage === 1) ? '#33384a' : '#241a3a'; 
+    ctx.fillRect(-12*s, -46*s, 24*s, 26*s);
+    ctx.fillStyle = '#FFD400';
+    ctx.beginPath();
+    ctx.ellipse(0, -34*s, 8*s, 6*s, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#0c0d12';
+    ctx.beginPath();
+    ctx.moveTo(0,-37*s);
+    ctx.lineTo(-5*s,-32*s);
+    ctx.lineTo(0,-33*s);
+    ctx.lineTo(5*s,-32*s);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#caa83a';
+    ctx.fillRect(-12*s, -22*s, 24*s, 4*s);
+
+    ctx.fillStyle = '#33384a';
+    if(f.state === 'kamehameha'){
+      ctx.fillRect(8*s, -44*s, 24*s, 8*s);
+      ctx.fillRect(8*s, -36*s, 24*s, 8*s);
+      ctx.fillStyle = '#1c1e26';
+      ctx.fillRect(30*s, -45*s, 8*s, 10*s);
+      ctx.fillRect(30*s, -37*s, 8*s, 10*s);
+      
+      ctx.save();
+      ctx.globalAlpha = 0.4 + 0.3 * Math.sin(Date.now()*0.02);
+      ctx.fillStyle = '#00c6ff';
+      ctx.beginPath();
+      ctx.arc(0, -35*s, 28*s, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    } else if(f.state === 'punch'){
+      if (currentStage === 2) {
+        ctx.fillStyle = '#12011f'; 
+        ctx.fillRect(8*s, -46*s, 10*s, 10*s);
+        ctx.strokeStyle = '#9c00ff'; 
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(12*s, -44*s);
+        ctx.lineTo(34*s, -65*s); 
+        ctx.stroke();
+      } else {
+        ctx.fillRect(8*s, -46*s, 22*s, 8*s);
+        ctx.fillStyle = '#1c1e26';
+        ctx.fillRect(28*s, -47*s, 8*s, 10*s);
+      }
+      ctx.fillStyle = '#33384a';
+      ctx.fillRect(-18*s, -44*s, 8*s, 16*s);
+    } else if(f.flying){
+      ctx.fillRect(-22*s, -46*s, 10*s, 8*s);
+      ctx.fillRect(12*s, -46*s, 10*s, 8*s);
+    } else {
+      ctx.fillRect(-18*s, -44*s, 8*s, 18*s);
+      ctx.fillRect(10*s, -44*s, 8*s, 18*s);
+      
+      if (currentStage === 2) {
+        ctx.save();
+        ctx.strokeStyle = '#5c00a3';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-4*s, -46*s);
+        ctx.lineTo(-24*s, -70*s);
+        ctx.stroke();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(-26*s, -72*s, 5*s, 5*s);
+        ctx.restore();
+      }
+    }
+
+    ctx.fillStyle = '#1c1e26';
+    ctx.beginPath();
+    ctx.arc(0, -54*s, 9*s, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-6*s,-60*s);
+    ctx.lineTo(-9*s,-72*s);
+    ctx.lineTo(-2*s,-61*s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(6*s,-60*s);
+    ctx.lineTo(9*s,-72*s);
+    ctx.lineTo(2*s,-61*s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(0,-55*s);
+    ctx.lineTo(6*s,-57*s);
+    ctx.lineTo(2*s,-53*s);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawIronman(f){
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    let s = f.w/40;
+    let bob = Math.sin(Date.now()*0.008 + f.bobPhase)*4;
+    ctx.translate(0, bob);
+    if(f.facing < 0) ctx.scale(-1,1);
+
+    if(f.flying){
+      ctx.save();
+      ctx.globalAlpha = 0.5 + 0.3*Math.sin(Date.now()*0.02);
+      ctx.fillStyle = '#7fd0ff';
+      ctx.beginPath();
+      ctx.ellipse(-5*s, 6*s, 5*s, 8*s, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(5*s, 6*s, 5*s, 8*s, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = '#a30f0f';
+    ctx.fillRect(-10*s, -22*s, 8*s, 22*s);
+    ctx.fillRect(2*s, -22*s, 8*s, 22*s);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(-10*s, -10*s, 8*s, 4*s);
+    ctx.fillRect(2*s, -10*s, 8*s, 4*s);
+
+    ctx.fillStyle = '#c41818';
+    ctx.fillRect(-13*s, -46*s, 26*s, 26*s);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(-9*s, -44*s, 18*s, 14*s);
+    ctx.fillStyle = '#7fe3ff';
+    ctx.save();
+    ctx.shadowColor = '#7fe3ff';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(0, -37*s, 4*s, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    if(f.laserActive > 0){
+      ctx.fillStyle = '#c41818';
+      ctx.fillRect(8*s, -46*s, 22*s, 8*s);
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(28*s, -47*s, 8*s, 10*s);
+      ctx.save();
+      ctx.fillStyle = '#aef0ff';
+      ctx.shadowColor = '#7fe3ff';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(36*s, -42*s, 4*s, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#c41818';
+      ctx.fillRect(-19*s, -44*s, 8*s, 18*s);
+    } else {
+      ctx.fillStyle = '#c41818';
+      ctx.fillRect(-19*s, -44*s, 8*s, 18*s);
+      ctx.fillRect(11*s, -44*s, 8*s, 18*s);
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(-19*s, -28*s, 8*s, 4*s);
+      ctx.fillRect(11*s, -28*s, 8*s, 4*s);
+    }
+
+    ctx.fillStyle = '#c41818';
+    ctx.beginPath();
+    ctx.arc(0,-54*s, 9*s, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(-9*s, -58*s, 18*s, 4*s);
+    ctx.fillStyle = '#7fe3ff';
+    ctx.save();
+    ctx.shadowColor = '#7fe3ff';
+    ctx.shadowBlur = 6;
+    ctx.fillRect(-5*s, -56*s, 4*s, 2.5*s);
+    ctx.fillRect(1*s, -56*s, 4*s, 2.5*s);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawThor(f) {
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    let s = f.w/40;
+    
+    let breathe = Math.sin(Date.now()*0.007 + f.bobPhase)*2;
+    ctx.translate(0, breathe);
+    if(f.facing < 0) ctx.scale(-1,1);
+
+    ctx.fillStyle = '#b30000';
+    ctx.beginPath();
+    ctx.moveTo(-8*s, -44*s);
+    ctx.lineTo(-24*s, 4*s);
+    ctx.lineTo(0*s, -12*s);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#1c1c1f';
+    ctx.fillRect(-10*s, -22*s, 8*s, 22*s);
+    ctx.fillRect(2*s, -22*s, 8*s, 22*s);
+    ctx.fillStyle = '#615f66'; 
+    ctx.fillRect(-11*s, -4*s, 10*s, 4*s);
+    ctx.fillRect(1*s, -4*s, 10*s, 4*s);
+
+    ctx.fillStyle = '#343338';
+    ctx.fillRect(-12*s, -46*s, 24*s, 26*s);
+    
+    ctx.fillStyle = '#8ce8ff';
+    ctx.beginPath();
+    ctx.arc(-5*s, -38*s, 3.5, 0, Math.PI*2);
+    ctx.arc(5*s, -38*s, 3.5, 0, Math.PI*2);
+    ctx.arc(-5*s, -28*s, 3.5, 0, Math.PI*2);
+    ctx.arc(5*s, -28*s, 3.5, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e8c39e'; 
+    ctx.fillRect(-18*s, -44*s, 7*s, 18*s); 
+    ctx.fillRect(11*s, -44*s, 7*s, 15*s); 
+
+    ctx.fillStyle = '#7a7682'; 
+    ctx.fillRect(13*s, -48*s, 3*s, 16*s); 
+    ctx.fillStyle = '#b3b0ba'; 
+    ctx.fillRect(7*s, -58*s, 15*s, 11*s);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(7*s, -58*s, 15*s, 11*s);
+
+    ctx.fillStyle = '#ffd000'; 
+    ctx.fillRect(-9*s, -59*s, 18*s, 15*s);
+    ctx.fillStyle = '#e8c39e'; 
+    ctx.fillRect(-7*s, -58*s, 14*s, 11*s);
+    
+    ctx.fillStyle = '#00ffff';
+    ctx.fillRect(-4*s, -54*s, 3*s, 2*s);
+    ctx.fillRect(1*s, -54*s, 3*s, 2*s);
+
+    ctx.restore();
+  }
+
+  function drawSplitEffects() {
+    ctx.save();
+    for (const se of splitEffects) {
+      let progress = 1 - (se.life / se.maxLife);
+      let offset = progress * 40; 
+      ctx.globalAlpha = se.life / se.maxLife;
+
+      ctx.save();
+      ctx.translate(se.x - offset, se.y);
+      ctx.fillStyle = 'rgba(138, 0, 230, 0.45)';
+      ctx.fillRect(-se.w/2, -se.h, se.w/2, se.h);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(se.x + offset, se.y);
+      ctx.fillStyle = 'rgba(138, 0, 230, 0.45)';
+      ctx.fillRect(0, -se.h, se.w/2, se.h);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHookLines(){
+    ctx.save();
+    ctx.strokeStyle = '#cfd6e6';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#cfd6e6';
+    ctx.shadowBlur = 4;
+    for(const h of hookLines){
+      ctx.globalAlpha = h.life;
+      ctx.beginPath();
+      ctx.moveTo(h.x1,h.y1);
+      ctx.lineTo(h.x2,h.y2);
+      ctx.stroke();
+      ctx.fillStyle = '#8d99b3';
+      ctx.beginPath();
+      ctx.arc(h.x2,h.y2,4,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBatarangs() {
+    ctx.save();
+    for (const b of batarangs) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle);
+
+      ctx.fillStyle = '#1e2430';
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 6;
+
+      ctx.beginPath();
+      ctx.moveTo(-16, -5);
+      ctx.quadraticCurveTo(0, -14, 16, -5);
+      ctx.quadraticCurveTo(7, 9, 0, 3);
+      ctx.quadraticCurveTo(-7, 9, -16, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffd700';
+      ctx.beginPath();
+      ctx.arc(0, -1, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawBlackSlashes() {
+    ctx.save();
+    for (const s of blackSlashes) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+
+      ctx.fillStyle = '#05010a';
+      ctx.strokeStyle = '#8a00e6';
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = '#8a00e6';
+      ctx.shadowBlur = 15;
+
+      ctx.beginPath();
+      ctx.moveTo(-20, -14);
+      ctx.quadraticCurveTo(15, 0, -20, 14);
+      ctx.quadraticCurveTo(5, 0, -20, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawLightnings() {
+    ctx.save();
+    for (const l of lightnings) {
+      ctx.globalAlpha = l.opacity;
+      ctx.strokeStyle = '#00f0ff';
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 20;
+      ctx.lineWidth = 4;
+
+      ctx.beginPath();
+      ctx.moveTo(l.startX, l.startY);
+      
+      let segments = 6;
+      let currX = l.startX;
+      let currY = l.startY;
+      let stepY = (l.endY - l.startY) / segments;
+
+      for (let i = 1; i < segments; i++) {
+        currX += (Math.random() - 0.5) * 85;
+        currY += stepY;
+        ctx.lineTo(currX, currY);
+      }
+      ctx.lineTo(l.endX, l.endY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(l.endX, l.endY, 15, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawThqwb() {
+    ctx.save();
+    for(let th of thqwb){
+      ctx.strokeStyle = '#ff003c';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#ff003c';
+      ctx.shadowBlur = 12;
+      
+      ctx.fillStyle = '#050002';
+      ctx.beginPath();
+      ctx.arc(th.x, th.y, th.radius, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+
+      if(th.beamActive){
+        ctx.strokeStyle = '#ff3366';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(th.x, th.y);
+        ctx.lineTo(batman.x, batman.y - batman.h*0.5);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawKameBeam() {
+    if (!kameBeam) return;
+
+    kameBeam.life--;
+    let beamY = batman.y - batman.h * 0.5;
+    let endX = (kameBeam.direction === 1) ? W : 0;
+    let length = Math.abs(endX - kameBeam.startX);
+
+    ctx.save();
+    
+    let grad = ctx.createLinearGradient(kameBeam.startX, beamY - 45, kameBeam.startX, beamY + 45);
+    grad.addColorStop(0, 'rgba(0, 198, 255, 0.25)');
+    grad.addColorStop(0.3, 'rgba(255, 255, 255, 0.95)');
+    grad.addColorStop(0.5, 'rgba(0, 114, 255, 1)');
+    grad.addColorStop(0.7, 'rgba(255, 255, 255, 0.95)');
+    grad.addColorStop(1, 'rgba(0, 198, 255, 0.25)');
+
+    ctx.fillStyle = grad;
+    ctx.shadowColor = '#00c6ff';
+    ctx.shadowBlur = 35;
+
+    ctx.fillRect(kameBeam.direction === 1 ? kameBeam.startX : 0, beamY - 40, length, 80);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 15;
+    ctx.fillRect(kameBeam.direction === 1 ? kameBeam.startX : 0, beamY - 12, length, 24);
+
+    if (Math.random() > 0.1) {
+      let px = kameBeam.startX + Math.random() * length * kameBeam.direction;
+      let py = beamY + (Math.random() - 0.5) * 70;
+      spawnParticles(px, py, '#00ffff', 2, 0.4, 1.5, 20);
+    }
+
+    ctx.restore();
+
+    let inPath = false;
+    if (kameBeam.direction === 1 && ironman.x > kameBeam.startX) inPath = true;
+    if (kameBeam.direction === -1 && ironman.x < kameBeam.startX) inPath = true;
+
+    if (inPath && Math.abs(ironman.y - beamY) < 120) {
+      applyHit(ironman, batman, 1.2); 
+      spawnParticles(ironman.x, ironman.y - ironman.h*0.5, '#ffd54a', 3, 1.2, 5, 22);
+    }
+
+    if (kameBeam.life <= 0) {
+      kameBeam = null;
+      if (batman.state === 'kamehameha') batman.state = 'idle';
+    }
+  }
+
+  function drawLasers(){
+    ctx.save();
+    for(const l of lasers){
+      let alpha = Math.min(1, l.life / (l.maxLife*0.5));
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#7fe3ff';
+      ctx.lineWidth = 6;
+      ctx.shadowColor = '#7fe3ff';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.moveTo(l.x1,l.y1);
+      ctx.lineTo(l.x2,l.y2);
+      ctx.stroke();
+
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(l.x1,l.y1);
+      ctx.lineTo(l.x2,l.y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawParticles(){
+    ctx.save();
+    for(const p of particles){
+      ctx.globalAlpha = Math.max(0, p.life/p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFloatingTexts() {
+    ctx.save();
+    for(const ft of floatingTexts) {
+      ctx.globalAlpha = ft.alpha;
+      ctx.fillStyle = ft.color;
+      ctx.font = "bold 18px 'Segoe UI', Arial, sans-serif";
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = 4;
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.restore();
+  }
+
+  function drawHitFlash(f){
+    if(f.flashTimer > 0){
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.6, f.flashTimer/10*0.6);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y-f.h*0.5, f.w*0.9, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function render(t){
+    ctx.save();
+    
+    if(shakeTimer > 0) {
+      let dx = (Math.random() - 0.5) * shakeIntensity;
+      let dy = (Math.random() - 0.5) * shakeIntensity;
+      ctx.translate(dx, dy);
+    }
+
+    drawBackground(t);
+
+    // تحديث ورسم المطر التفاعلي
+    ctx.strokeStyle = 'rgba(174,194,224,0.18)';
+    ctx.lineWidth = 1;
+    for (let r of rainDrops) {
+      r.y += r.speed;
+      r.x += 1; 
+      if (r.y > H) {
+        r.y = -20;
+        r.x = Math.random() * W;
+      }
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x + 1, r.y + r.length);
+      ctx.stroke();
+    }
+
+    drawHookLines();
+    drawBatarangs();
+    
+    if (currentStage === 2) {
+      drawBlackSlashes(); 
+      drawLightnings(); 
+      drawSplitEffects(); 
+    }
+
+    drawBatman(batman);
+    
+    if (currentStage === 1) {
+      drawIronman(ironman);
+      drawThqwb(); 
+      drawHitFlash(ironman);
+    } else if (thor) {
+      drawThor(thor);
+      drawHitFlash(thor);
+    }
+
+    drawHitFlash(batman);
+
+    drawLasers();
+    drawKameBeam(); 
+    drawParticles();
+    drawFloatingTexts();
+
+    ctx.restore();
+  }
+
+  function loop(t){
+    update(t);
+    render(t);
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- بدء اللعب مع تمكين الصوت ----------
+  document.getElementById('startBtn').addEventListener('click', function(){
+    AudioFX.init(); // تنشيط محرك الصوت تفادياً لسياسات المتصفحات المتزمتة
+    document.getElementById('startScreen').style.display = 'none';
+    requestAnimationFrame(loop);
+  });
+
+})();
+</script>
+</body>
+</html>
